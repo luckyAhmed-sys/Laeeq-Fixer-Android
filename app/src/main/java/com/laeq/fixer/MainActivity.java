@@ -857,7 +857,88 @@ public class MainActivity extends Activity {
             );
 
             Path mountain = new Path();
-
             mountain.moveTo(
                     0,
-               
+                    h * 0.75f
+            );
+
+            mountain.lineTo(
+                    w * 0.25f,
+                    h * 0.18f
+            );
+
+            mountain.lineTo(
+                    w * 0.43f,
+                    h * 0.62f
+            );
+
+            mountain.lineTo(
+                    w * 0.65f,
+                    h * 0.25f
+            );
+
+            mountain.lineTo(
+                    w,
+                    h * 0.78f
+            );
+
+            mountain.close();
+
+            canvas.drawPath(
+                    mountain,
+                    paint
+            );
+
+            paint.setColor(
+                    Color.rgb(190, 240, 255)
+            );
+
+            canvas.drawRect(
+                    0,
+                    h * 0.78f,
+                    w,
+                    h,
+                    paint
+            );
+
+            paint.setColor(
+                    Color.rgb(10, 55, 85)
+            );
+
+            canvas.drawCircle(
+                    w * 0.78f,
+                    h * 0.35f,
+                    dp(18),
+                    paint
+            );
+
+            paint.setColor(Color.WHITE);
+
+            paint.setTextSize(dp(19));
+
+            paint.setTypeface(
+                    Typeface.DEFAULT_BOLD
+            );
+
+            canvas.drawText(
+                    "ICE FISHING",
+                    dp(18),
+                    h - dp(18),
+                    paint
+            );
+
+            paint.setTextSize(dp(10));
+
+            paint.setColor(
+                    Color.rgb(20, 65, 90)
+            );
+
+            canvas.drawText(
+                    "LIVE DATA  •  SMART SIGNALS",
+                    dp(18),
+                    h - dp(5),
+                    paint
+            );
+        }
+    }
+}
