@@ -745,7 +745,7 @@ public class MainActivity extends Activity {
                         x,
                         h * 0.15f,
                         x,
-                        h * 0.85f
+                        h * 0.85f,
                         paint
                 );
 
