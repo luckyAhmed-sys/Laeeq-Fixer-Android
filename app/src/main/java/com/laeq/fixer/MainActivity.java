@@ -31,7 +31,7 @@ import java.io.InputStreamReader;
 public class MainActivity extends Activity {
 
     private final String DEFAULT_URL =
-            "https://icefishingpredictornative-rqf026rt.back4.app";
+            "https://icefishingpredictornative-pny4kvn6.back4.app";
 
     private String serverUrl;
 
@@ -55,11 +55,11 @@ public class MainActivity extends Activity {
         }
     };
 
-    private int bg = Color.rgb(5, 17, 32);
-    private int cardBg = Color.rgb(13, 31, 50);
-    private int blue = Color.rgb(91, 220, 255);
-    private int white = Color.WHITE;
-    private int muted = Color.rgb(160, 184, 202);
+    private final int bg = Color.rgb(5, 17, 32);
+    private final int cardBg = Color.rgb(13, 31, 50);
+    private final int blue = Color.rgb(91, 220, 255);
+    private final int white = Color.WHITE;
+    private final int muted = Color.rgb(160, 184, 202);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -101,7 +101,6 @@ public class MainActivity extends Activity {
         );
 
         brand.setGravity(Gravity.CENTER);
-
         root.addView(brand, params(-1, -2));
 
         TextView subtitle = text(
@@ -159,7 +158,7 @@ public class MainActivity extends Activity {
 
         accuracy = addCard(
                 "PREDICTION ACCURACY",
-                "Tracking not available yet"
+                "Loading prediction statistics..."
         );
 
         updatedAt = text(
@@ -290,6 +289,10 @@ public class MainActivity extends Activity {
                     "/api/prediction"
             );
 
+            JSONObject stats = request(
+                    "/api/prediction/stats"
+            );
+
             runOnUiThread(() -> {
 
                 // SERVER STATUS
@@ -346,11 +349,9 @@ public class MainActivity extends Activity {
 
                 updatePrediction(pred);
 
-                // ACCURACY
+                // PREDICTION ACCURACY
 
-                accuracy.setText(
-                        "Verified accuracy tracking is not configured yet."
-                );
+                updateAccuracy(stats);
 
                 // LAST UPDATE TIME
 
@@ -402,7 +403,6 @@ public class MainActivity extends Activity {
             String line;
 
             while ((line = reader.readLine()) != null) {
-
                 response.append(line);
             }
 
@@ -449,9 +449,7 @@ public class MainActivity extends Activity {
             return;
         }
 
-        String result = getCategory(item);
-
-        lastResult.setText(result);
+        lastResult.setText(getCategory(item));
     }
 
     private void updateHistory(JSONObject data) {
@@ -486,9 +484,7 @@ public class MainActivity extends Activity {
             }
         }
 
-        history.setText(
-                output.toString()
-        );
+        history.setText(output.toString());
     }
 
     private void updatePrediction(JSONObject data) {
@@ -541,18 +537,14 @@ public class MainActivity extends Activity {
                 !"null".equals(latest)) {
 
             output.append("\nLatest result: ")
-                    .append(
-                            latest.replace("_", " ")
-                    );
+                    .append(latest.replace("_", " "));
         }
 
         if (!suggested.isEmpty() &&
                 !"null".equals(suggested)) {
 
             output.append("\n\nHistorical indicator: ")
-                    .append(
-                            suggested.replace("_", " ")
-                    );
+                    .append(suggested.replace("_", " "));
 
         } else {
 
@@ -575,9 +567,45 @@ public class MainActivity extends Activity {
                 "\nNo result is guaranteed."
         );
 
-        prediction.setText(
-                output.toString()
-        );
+        prediction.setText(output.toString());
+    }
+
+    private void updateAccuracy(JSONObject data) {
+
+        if (data == null ||
+                !data.optBoolean("success", false)) {
+
+            accuracy.setText(
+                    "Accuracy data unavailable"
+            );
+
+            return;
+        }
+
+        int total = data.optInt("total", 0);
+        int correct = data.optInt("correct", 0);
+        int wrong = data.optInt("wrong", 0);
+        int pending = data.optInt("pending", 0);
+        int evaluated = data.optInt("evaluated", 0);
+
+        String accuracyValue;
+
+        if (data.isNull("accuracy")) {
+            accuracyValue = "Not available yet";
+        } else {
+            accuracyValue =
+                    data.optDouble("accuracy", 0) + "%";
+        }
+
+        String output =
+                "CORRECT: " + correct +
+                "\nWRONG: " + wrong +
+                "\nPENDING: " + pending +
+                "\nTOTAL: " + total +
+                "\nEVALUATED: " + evaluated +
+                "\nACCURACY: " + accuracyValue;
+
+        accuracy.setText(output);
     }
 
     private JSONArray findArray(JSONObject data) {
@@ -827,118 +855,4 @@ public class MainActivity extends Activity {
             paint.setShader(
                     new android.graphics.LinearGradient(
                             0,
-                            0,
-                            w,
-                            h,
-                            new int[]{
-                                    Color.rgb(15, 65, 96),
-                                    Color.rgb(5, 25, 48),
-                                    Color.rgb(10, 100, 130)
-                            },
-                            null,
-                            android.graphics.Shader.TileMode.CLAMP
-                    )
-            );
-
-            canvas.drawRoundRect(
-                    0,
-                    0,
-                    w,
-                    h,
-                    dp(18),
-                    dp(18),
-                    paint
-            );
-
-            paint.setShader(null);
-
-            paint.setColor(
-                    Color.rgb(125, 220, 245)
-            );
-
-            Path mountain = new Path();
-            mountain.moveTo(
-                    0,
-                    h * 0.75f
-            );
-
-            mountain.lineTo(
-                    w * 0.25f,
-                    h * 0.18f
-            );
-
-            mountain.lineTo(
-                    w * 0.43f,
-                    h * 0.62f
-            );
-
-            mountain.lineTo(
-                    w * 0.65f,
-                    h * 0.25f
-            );
-
-            mountain.lineTo(
-                    w,
-                    h * 0.78f
-            );
-
-            mountain.close();
-
-            canvas.drawPath(
-                    mountain,
-                    paint
-            );
-
-            paint.setColor(
-                    Color.rgb(190, 240, 255)
-            );
-
-            canvas.drawRect(
-                    0,
-                    h * 0.78f,
-                    w,
-                    h,
-                    paint
-            );
-
-            paint.setColor(
-                    Color.rgb(10, 55, 85)
-            );
-
-            canvas.drawCircle(
-                    w * 0.78f,
-                    h * 0.35f,
-                    dp(18),
-                    paint
-            );
-
-            paint.setColor(Color.WHITE);
-
-            paint.setTextSize(dp(19));
-
-            paint.setTypeface(
-                    Typeface.DEFAULT_BOLD
-            );
-
-            canvas.drawText(
-                    "ICE FISHING",
-                    dp(18),
-                    h - dp(18),
-                    paint
-            );
-
-            paint.setTextSize(dp(10));
-
-            paint.setColor(
-                    Color.rgb(20, 65, 90)
-            );
-
-            canvas.drawText(
-                    "LIVE DATA  •  SMART SIGNALS",
-                    dp(18),
-                    h - dp(5),
-                    paint
-            );
-        }
-    }
-}
+              
