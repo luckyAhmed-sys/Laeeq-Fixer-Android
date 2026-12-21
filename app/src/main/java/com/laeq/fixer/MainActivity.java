@@ -746,6 +746,7 @@ public class MainActivity extends Activity {
                         h * 0.15f,
                         x,
                         h * 0.85f
+                        paint
                 );
 
                 canvas.drawCircle(
