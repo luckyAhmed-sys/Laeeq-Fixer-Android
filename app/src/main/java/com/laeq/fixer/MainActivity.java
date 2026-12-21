@@ -737,11 +737,36 @@ public class MainActivity extends Activity {
             paint.setStrokeWidth(dp(2));
             paint.setStyle(android.graphics.Paint.Style.STROKE);
 
-            for (int i = 0; i < 5; i++) {
+                        for (int i = 0; i < 5; i++) {
 
                 float x = w * (0.15f + i * 0.17f);
 
                 canvas.drawLine(
                         x,
                         h * 0.15f,
-              
+                        x,
+                        h * 0.85f
+                );
+
+                canvas.drawCircle(
+                        x,
+                        h * 0.5f,
+                        dp(5),
+                        paint
+                );
+            }
+
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setColor(Color.WHITE);
+            paint.setTextSize(dp(18));
+            paint.setTypeface(Typeface.DEFAULT_BOLD);
+
+            canvas.drawText(
+                    "ICE FISHING",
+                    w * 0.28f,
+                    h * 0.55f,
+                    paint
+            );
+        }
+    }
+}
