@@ -2,11 +2,11 @@ package com.laeq.fixer;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.Typeface;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -69,7 +69,6 @@ public class MainActivity extends Activity {
                 .getString("server_url", DEFAULT_URL);
 
         buildDashboard();
-
         loadDashboard();
 
         handler.postDelayed(autoRefresh, 15000);
@@ -83,12 +82,7 @@ public class MainActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(
-                dp(18),
-                dp(20),
-                dp(18),
-                dp(25)
-        );
+        root.setPadding(dp(18), dp(20), dp(18), dp(25));
 
         scroll.addView(root);
         setContentView(scroll);
@@ -112,13 +106,9 @@ public class MainActivity extends Activity {
 
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, dp(5), 0, dp(18));
-
         root.addView(subtitle);
 
-        root.addView(
-                new IceArt(this),
-                params(-1, dp(145))
-        );
+        root.addView(new IceArt(this), params(-1, dp(145)));
 
         TextView welcome = text(
                 "LIVE CONTROL CENTER",
@@ -127,13 +117,7 @@ public class MainActivity extends Activity {
                 true
         );
 
-        welcome.setPadding(
-                0,
-                dp(20),
-                0,
-                dp(12)
-        );
-
+        welcome.setPadding(0, dp(20), 0, dp(12));
         root.addView(welcome);
 
         serverStatus = addCard(
@@ -169,25 +153,12 @@ public class MainActivity extends Activity {
         );
 
         updatedAt.setGravity(Gravity.CENTER);
-        updatedAt.setPadding(
-                0,
-                dp(15),
-                0,
-                dp(10)
-        );
-
+        updatedAt.setPadding(0, dp(15), 0, dp(10));
         root.addView(updatedAt);
 
         Button refresh = button("↻  REFRESH NOW");
-
-        root.addView(
-                refresh,
-                params(-1, dp(48))
-        );
-
-        refresh.setOnClickListener(
-                v -> loadDashboard()
-        );
+        root.addView(refresh, params(-1, dp(48)));
+        refresh.setOnClickListener(v -> loadDashboard());
 
         Button settings = button("⚙  SERVER SETTINGS");
 
@@ -195,12 +166,18 @@ public class MainActivity extends Activity {
                 params(-1, dp(48));
 
         settingParams.topMargin = dp(10);
-
         root.addView(settings, settingParams);
+        settings.setOnClickListener(v -> showSettings());
 
-        settings.setOnClickListener(
-                v -> showSettings()
-        );
+        Button floating = button("◉  FLOATING WINDOW");
+
+        LinearLayout.LayoutParams floatingParams =
+                params(-1, dp(48));
+
+        floatingParams.topMargin = dp(10);
+        root.addView(floating, floatingParams);
+
+        floating.setOnClickListener(v -> startFloatingWindow());
 
         TextView footer = text(
                 "LAEEQ FIXER  •  VERSION 1.0",
@@ -210,66 +187,29 @@ public class MainActivity extends Activity {
         );
 
         footer.setGravity(Gravity.CENTER);
-        footer.setPadding(
-                0,
-                dp(22),
-                0,
-                dp(5)
-        );
-
+        footer.setPadding(0, dp(22), 0, dp(5));
         root.addView(footer);
     }
 
-    private TextView addCard(
-            String title,
-            String value
-    ) {
+    private TextView addCard(String title, String value) {
 
         LinearLayout card = new LinearLayout(this);
-
         card.setOrientation(LinearLayout.VERTICAL);
 
-        card.setPadding(
-                dp(16),
-                dp(14),
-                dp(16),
-                dp(16)
-        );
-
-        card.setBackground(
-                background(cardBg, 18)
-        );
+        card.setPadding(dp(16), dp(14), dp(16), dp(16));
+        card.setBackground(background(cardBg, 18));
 
         LinearLayout.LayoutParams cardParams =
                 params(-1, -2);
 
         cardParams.bottomMargin = dp(12);
-
         root.addView(card, cardParams);
 
-        TextView heading = text(
-                title,
-                12,
-                blue,
-                true
-        );
-
+        TextView heading = text(title, 12, blue, true);
         card.addView(heading);
 
-        TextView content = text(
-                value,
-                17,
-                white,
-                true
-        );
-
-        content.setPadding(
-                0,
-                dp(10),
-                0,
-                0
-        );
-
+        TextView content = text(value, 17, white, true);
+        content.setPadding(0, dp(10), 0, 0);
         card.addView(content);
 
         return content;
@@ -285,17 +225,13 @@ public class MainActivity extends Activity {
                     "/api/history?limit=8&offset=0"
             );
 
-            JSONObject pred = request(
-                    "/api/prediction"
-            );
+            JSONObject pred = request("/api/prediction");
 
             JSONObject stats = request(
                     "/api/prediction/stats"
             );
 
             runOnUiThread(() -> {
-
-                // SERVER STATUS
 
                 if (health != null &&
                         health.optBoolean("success", false)) {
@@ -306,54 +242,34 @@ public class MainActivity extends Activity {
                     );
 
                     if ("connected".equalsIgnoreCase(db)) {
-
                         serverStatus.setText(
                                 "● ONLINE  |  Database connected"
                         );
-
                         serverStatus.setTextColor(
                                 Color.rgb(83, 230, 155)
                         );
-
                     } else {
-
                         serverStatus.setText(
                                 "● SERVER ONLINE  |  Database " + db
                         );
-
                         serverStatus.setTextColor(
                                 Color.rgb(255, 190, 90)
                         );
                     }
 
                 } else {
-
                     serverStatus.setText(
                             "● OFFLINE  |  Connection unavailable"
                     );
-
                     serverStatus.setTextColor(
                             Color.rgb(255, 100, 100)
                     );
                 }
 
-                // LAST RESULT
-
                 updateLastResult(hist);
-
-                // RECENT HISTORY
-
                 updateHistory(hist);
-
-                // PREDICTION SIGNAL
-
                 updatePrediction(pred);
-
-                // PREDICTION ACCURACY
-
                 updateAccuracy(stats);
-
-                // LAST UPDATE TIME
 
                 updatedAt.setText(
                         "Last update: " +
@@ -381,7 +297,6 @@ public class MainActivity extends Activity {
                     (HttpURLConnection) url.openConnection();
 
             connection.setRequestMethod("GET");
-
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(8000);
 
@@ -397,9 +312,7 @@ public class MainActivity extends Activity {
                             )
                     );
 
-            StringBuilder response =
-                    new StringBuilder();
-
+            StringBuilder response = new StringBuilder();
             String line;
 
             while ((line = reader.readLine()) != null) {
@@ -408,16 +321,12 @@ public class MainActivity extends Activity {
 
             reader.close();
 
-            return new JSONObject(
-                    response.toString()
-            );
+            return new JSONObject(response.toString());
 
         } catch (Exception e) {
-
             return null;
 
         } finally {
-
             if (connection != null) {
                 connection.disconnect();
             }
@@ -429,23 +338,14 @@ public class MainActivity extends Activity {
         JSONArray array = findArray(data);
 
         if (array == null || array.length() == 0) {
-
-            lastResult.setText(
-                    "No results available"
-            );
-
+            lastResult.setText("No results available");
             return;
         }
 
-        JSONObject item =
-                array.optJSONObject(0);
+        JSONObject item = array.optJSONObject(0);
 
         if (item == null) {
-
-            lastResult.setText(
-                    "Result data unavailable"
-            );
-
+            lastResult.setText("Result data unavailable");
             return;
         }
 
@@ -457,21 +357,15 @@ public class MainActivity extends Activity {
         JSONArray array = findArray(data);
 
         if (array == null || array.length() == 0) {
-
-            history.setText(
-                    "No history available"
-            );
-
+            history.setText("No history available");
             return;
         }
 
-        StringBuilder output =
-                new StringBuilder();
+        StringBuilder output = new StringBuilder();
 
         for (int i = 0; i < array.length(); i++) {
 
-            JSONObject item =
-                    array.optJSONObject(i);
+            JSONObject item = array.optJSONObject(i);
 
             if (item != null) {
 
@@ -479,8 +373,7 @@ public class MainActivity extends Activity {
                     output.append("\n");
                 }
 
-                output.append("• ")
-                        .append(getCategory(item));
+                output.append("• ").append(getCategory(item));
             }
         }
 
@@ -495,7 +388,6 @@ public class MainActivity extends Activity {
             prediction.setText(
                     "Prediction service unavailable"
             );
-
             return;
         }
 
@@ -514,58 +406,30 @@ public class MainActivity extends Activity {
                 ""
         );
 
-        int samples = data.optInt(
-                "sampleSize",
-                0
-        );
+        int samples = data.optInt("sampleSize", 0);
+        int transitions = data.optInt("transitionSamples", 0);
 
-        int transitions = data.optInt(
-                "transitionSamples",
-                0
-        );
-
-        StringBuilder output =
-                new StringBuilder();
+        StringBuilder output = new StringBuilder();
 
         output.append("SIGNAL: ")
-                .append(
-                        signal.replace("_", " ")
-                                .toUpperCase()
-                );
+                .append(signal.replace("_", " ").toUpperCase());
 
-        if (!latest.isEmpty() &&
-                !"null".equals(latest)) {
-
+        if (!latest.isEmpty() && !"null".equals(latest)) {
             output.append("\nLatest result: ")
                     .append(latest.replace("_", " "));
         }
 
-        if (!suggested.isEmpty() &&
-                !"null".equals(suggested)) {
-
+        if (!suggested.isEmpty() && !"null".equals(suggested)) {
             output.append("\n\nHistorical indicator: ")
                     .append(suggested.replace("_", " "));
-
         } else {
-
-            output.append(
-                    "\n\nNo reliable indicator available yet."
-            );
+            output.append("\n\nNo reliable indicator available yet.");
         }
 
-        output.append("\n\nSample size: ")
-                .append(samples);
-
-        output.append("\nTransition samples: ")
-                .append(transitions);
-
-        output.append(
-                "\n\nHistorical statistics only."
-        );
-
-        output.append(
-                "\nNo result is guaranteed."
-        );
+        output.append("\n\nSample size: ").append(samples);
+        output.append("\nTransition samples: ").append(transitions);
+        output.append("\n\nHistorical statistics only.");
+        output.append("\nNo result is guaranteed.");
 
         prediction.setText(output.toString());
     }
@@ -575,10 +439,7 @@ public class MainActivity extends Activity {
         if (data == null ||
                 !data.optBoolean("success", false)) {
 
-            accuracy.setText(
-                    "Accuracy data unavailable"
-            );
-
+            accuracy.setText("Accuracy data unavailable");
             return;
         }
 
@@ -623,8 +484,7 @@ public class MainActivity extends Activity {
 
         for (String key : keys) {
 
-            JSONArray array =
-                    data.optJSONArray(key);
+            JSONArray array = data.optJSONArray(key);
 
             if (array != null) {
                 return array;
@@ -645,12 +505,9 @@ public class MainActivity extends Activity {
 
         for (String key : keys) {
 
-            String value =
-                    item.optString(key, "");
+            String value = item.optString(key, "");
 
-            if (!value.isEmpty() &&
-                    !"null".equals(value)) {
-
+            if (!value.isEmpty() && !"null".equals(value)) {
                 return value.replace("_", " ");
             }
         }
@@ -668,76 +525,98 @@ public class MainActivity extends Activity {
         input.setHintTextColor(muted);
         input.setHint("Enter server URL");
 
-        LinearLayout box =
-                new LinearLayout(this);
+        LinearLayout box = new LinearLayout(this);
 
-        box.setPadding(
-                dp(20),
-                dp(10),
-                dp(20),
-                dp(5)
-        );
-
+        box.setPadding(dp(20), dp(10), dp(20), dp(5));
         box.addView(input);
 
         new AlertDialog.Builder(this)
-
                 .setTitle("Server Settings")
-
-                .setMessage(
-                        "Enter your Back4App server URL"
-                )
-
+                .setMessage("Enter your Back4App server URL")
                 .setView(box)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (dialog, which) -> {
 
-                .setNegativeButton(
-                        "Cancel",
-                        null
-                )
+                    String value = input.getText()
+                            .toString()
+                            .trim();
 
-                .setPositiveButton(
-                        "Save",
-                        (dialog, which) -> {
+                    if (value.startsWith("https://") ||
+                            value.startsWith("http://")) {
 
-                            String value =
-                                    input.getText()
-                                            .toString()
-                                            .trim();
+                        serverUrl = value.replaceAll("/+$", "");
 
-                            if (value.startsWith("https://") ||
-                                    value.startsWith("http://")) {
+                        getPreferences(0)
+                                .edit()
+                                .putString("server_url", serverUrl)
+                                .apply();
 
-                                serverUrl =
-                                        value.replaceAll("/+$", "");
+                        Toast.makeText(
+                                this,
+                                "Server URL saved",
+                                Toast.LENGTH_SHORT
+                        ).show();
 
-                                getPreferences(0)
-                                        .edit()
-                                        .putString(
-                                                "server_url",
-                                                serverUrl
-                                        )
-                                        .apply();
+                        loadDashboard();
 
-                                Toast.makeText(
-                                        this,
-                                        "Server URL saved",
-                                        Toast.LENGTH_SHORT
-                                ).show();
+                    } else {
 
-                                loadDashboard();
-
-                            } else {
-
-                                Toast.makeText(
-                                        this,
-                                        "Enter a valid server URL",
-                                        Toast.LENGTH_SHORT
-                                ).show();
-                            }
-                        }
-                )
-
+                        Toast.makeText(
+                                this,
+                                "Enter a valid server URL",
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
+                })
                 .show();
+    }
+
+    private void startFloatingWindow() {
+
+        if (android.os.Build.VERSION.SDK_INT >= 23 &&
+                !Settings.canDrawOverlays(this)) {
+
+            Intent permissionIntent = new Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())
+            );
+
+            startActivity(permissionIntent);
+
+            Toast.makeText(
+                    this,
+                    "Allow display over other apps, then tap FLOATING WINDOW again",
+                    Toast.LENGTH_LONG
+            ).show();
+
+            return;
+        }
+
+        try {
+
+            Intent serviceIntent = new Intent(
+                    this,
+                    FloatingWindowService.class
+            );
+
+            serviceIntent.putExtra("server_url", serverUrl);
+
+            startService(serviceIntent);
+
+            Toast.makeText(
+                    this,
+                    "Floating window started",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+        } catch (Exception e) {
+
+            Toast.makeText(
+                    this,
+                    "Could not start floating window: " + e.getMessage(),
+                    Toast.LENGTH_LONG
+            ).show();
+        }
     }
 
     private Button button(String label) {
@@ -745,21 +624,10 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
 
         b.setText(label);
-
-        b.setTextColor(
-                Color.rgb(5, 25, 40)
-        );
-
+        b.setTextColor(Color.rgb(5, 25, 40));
         b.setTextSize(13);
-
-        b.setTypeface(
-                null,
-                Typeface.BOLD
-        );
-
-        b.setBackground(
-                background(blue, 14)
-        );
+        b.setTypeface(null, Typeface.BOLD);
+        b.setBackground(background(blue, 14));
 
         return b;
     }
@@ -778,11 +646,7 @@ public class MainActivity extends Activity {
         t.setTextColor(color);
 
         if (bold) {
-
-            t.setTypeface(
-                    null,
-                    Typeface.BOLD
-            );
+            t.setTypeface(null, Typeface.BOLD);
         }
 
         return t;
@@ -797,10 +661,7 @@ public class MainActivity extends Activity {
                 new GradientDrawable();
 
         drawable.setColor(color);
-
-        drawable.setCornerRadius(
-                dp(radius)
-        );
+        drawable.setCornerRadius(dp(radius));
 
         return drawable;
     }
@@ -810,19 +671,14 @@ public class MainActivity extends Activity {
             int height
     ) {
 
-        return new LinearLayout.LayoutParams(
-                width,
-                height
-        );
+        return new LinearLayout.LayoutParams(width, height);
     }
 
     private int dp(int value) {
 
         return (int) (
                 value *
-                getResources()
-                        .getDisplayMetrics()
-                        .density
+                getResources().getDisplayMetrics().density
         );
     }
 
@@ -830,22 +686,20 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
 
         handler.removeCallbacks(autoRefresh);
-
         super.onDestroy();
     }
 
-    // ICE THEMED ARTWORK
-
     private class IceArt extends View {
 
-        private Paint paint = new Paint(3);
+        private android.graphics.Paint paint =
+                new android.graphics.Paint(3);
 
         IceArt(Activity activity) {
             super(activity);
         }
 
         @Override
-        protected void onDraw(Canvas canvas) {
+        protected void onDraw(android.graphics.Canvas canvas) {
 
             super.onDraw(canvas);
 
@@ -855,4 +709,39 @@ public class MainActivity extends Activity {
             paint.setShader(
                     new android.graphics.LinearGradient(
                             0,
+                            0,
+                            w,
+                            h,
+                            new int[]{
+                                    Color.rgb(10, 45, 75),
+                                    Color.rgb(15, 105, 145),
+                                    Color.rgb(5, 25, 48)
+                            },
+                            null,
+                            android.graphics.Shader.TileMode.CLAMP
+                    )
+            );
+
+            canvas.drawRoundRect(
+                    0,
+                    0,
+                    w,
+                    h,
+                    dp(18),
+                    dp(18),
+                    paint
+            );
+
+            paint.setShader(null);
+            paint.setColor(Color.rgb(150, 235, 255));
+            paint.setStrokeWidth(dp(2));
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+
+            for (int i = 0; i < 5; i++) {
+
+                float x = w * (0.15f + i * 0.17f);
+
+                canvas.drawLine(
+                        x,
+                        h * 0.15f,
               
