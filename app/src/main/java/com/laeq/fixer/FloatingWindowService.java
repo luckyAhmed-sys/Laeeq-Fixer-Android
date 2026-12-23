@@ -395,7 +395,6 @@ public class FloatingWindowService extends Service {
             JSONObject prediction =
                     request("/api/prediction");
 
-            // UPDATED: Read latest result from LynxMetrics history
             JSONObject history =
                     request("/api/history?source=lynx_metrics&limit=1");
 
@@ -558,4 +557,108 @@ public class FloatingWindowService extends Service {
     private String getCategory(JSONObject item) {
 
         String[] keys = {
-                "category
+                "category",
+                "result",
+                "type",
+                "name"
+        };
+
+        for (String key : keys) {
+
+            String value = item.optString(key, "");
+
+            if (!value.isEmpty() && !"null".equals(value)) {
+                return value;
+            }
+        }
+
+        return "Unknown";
+    }
+
+    private JSONObject request(String path) {
+
+        HttpURLConnection connection = null;
+
+        try {
+
+            URL url = new URL(
+                    SERVER.replaceAll("/+$", "") + path
+            );
+
+            connection =
+                    (HttpURLConnection) url.openConnection();
+
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(8000);
+
+            connection.setRequestProperty(
+                    "Accept",
+                    "application/json"
+            );
+
+            BufferedReader reader =
+                    new BufferedReader(
+                            new InputStreamReader(
+                                    connection.getInputStream()
+                            )
+                    );
+
+            StringBuilder response =
+                    new StringBuilder();
+
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                response.append(line);
+            }
+
+            reader.close();
+
+            return new JSONObject(response.toString());
+
+        } catch (Exception e) {
+
+            return null;
+
+        } finally {
+
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    private int dp(int value) {
+
+        return (int) (
+                value * getResources()
+                        .getDisplayMetrics().density
+        );
+    }
+
+    @Override
+    public void onDestroy() {
+
+        handler.removeCallbacks(refreshTask);
+
+        closePanel();
+
+        if (floatingButton != null) {
+
+            try {
+                windowManager.removeView(floatingButton);
+            } catch (Exception ignored) {
+            }
+
+            floatingButton = null;
+        }
+
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+}
