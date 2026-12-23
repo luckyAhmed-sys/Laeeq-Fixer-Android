@@ -34,7 +34,6 @@ public class MainActivity extends Activity {
             "https://icefishingpredictornative-rrgbbazv.back4.app";
 
     private String serverUrl;
-
     private LinearLayout root;
 
     private TextView serverStatus;
@@ -578,4 +577,197 @@ public class MainActivity extends Activity {
 
             Intent permissionIntent = new Intent(
                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri
+                    Uri.parse("package:" + getPackageName())
+            );
+
+            startActivity(permissionIntent);
+
+            Toast.makeText(
+                    this,
+                    "Allow display over other apps, then tap FLOATING WINDOW again",
+                    Toast.LENGTH_LONG
+            ).show();
+
+            return;
+        }
+
+        try {
+
+            Intent serviceIntent = new Intent(
+                    this,
+                    FloatingWindowService.class
+            );
+
+            serviceIntent.putExtra("server_url", serverUrl);
+
+            startService(serviceIntent);
+
+            Toast.makeText(
+                    this,
+                    "Floating window started",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+        } catch (Exception e) {
+
+            Toast.makeText(
+                    this,
+                    "Could not start floating window: " + e.getMessage(),
+                    Toast.LENGTH_LONG
+            ).show();
+        }
+    }
+
+    private Button button(String label) {
+
+        Button b = new Button(this);
+
+        b.setText(label);
+        b.setTextColor(Color.rgb(5, 25, 40));
+        b.setTextSize(13);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setBackground(background(blue, 14));
+
+        return b;
+    }
+
+    private TextView text(
+            String value,
+            int size,
+            int color,
+            boolean bold
+    ) {
+
+        TextView t = new TextView(this);
+
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+
+        if (bold) {
+            t.setTypeface(null, Typeface.BOLD);
+        }
+
+        return t;
+    }
+
+    private GradientDrawable background(
+            int color,
+            int radius
+    ) {
+
+        GradientDrawable drawable =
+                new GradientDrawable();
+
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+
+        return drawable;
+    }
+
+    private LinearLayout.LayoutParams params(
+            int width,
+            int height
+    ) {
+
+        return new LinearLayout.LayoutParams(width, height);
+    }
+
+    private int dp(int value) {
+
+        return (int) (
+                value *
+                getResources().getDisplayMetrics().density
+        );
+    }
+
+    @Override
+    protected void onDestroy() {
+
+        handler.removeCallbacks(autoRefresh);
+        super.onDestroy();
+    }
+
+    private class IceArt extends View {
+
+        private android.graphics.Paint paint =
+                new android.graphics.Paint(3);
+
+        IceArt(Activity activity) {
+            super(activity);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+
+            super.onDraw(canvas);
+
+            float w = getWidth();
+            float h = getHeight();
+
+            paint.setShader(
+                    new android.graphics.LinearGradient(
+                            0,
+                            0,
+                            w,
+                            h,
+                            new int[]{
+                                    Color.rgb(10, 45, 75),
+                                    Color.rgb(15, 105, 145),
+                                    Color.rgb(5, 25, 48)
+                            },
+                            null,
+                            android.graphics.Shader.TileMode.CLAMP
+                    )
+            );
+
+            canvas.drawRoundRect(
+                    0,
+                    0,
+                    w,
+                    h,
+                    dp(18),
+                    dp(18),
+                    paint
+            );
+
+            paint.setShader(null);
+            paint.setColor(Color.rgb(150, 235, 255));
+            paint.setStrokeWidth(dp(2));
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+
+            for (int i = 0; i < 5; i++) {
+
+                float x = w * (0.15f + i * 0.17f);
+
+                canvas.drawLine(
+                        x,
+                        h * 0.15f,
+                        x,
+                        h * 0.85f,
+                        paint
+                );
+
+                canvas.drawCircle(
+                        x,
+                        h * 0.5f,
+                        dp(5),
+                        paint
+                );
+            }
+
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setColor(Color.WHITE);
+            paint.setTextSize(dp(18));
+            paint.setTypeface(Typeface.DEFAULT_BOLD);
+
+            canvas.drawText(
+                    "ICE FISHING",
+                    w * 0.28f,
+                    h * 0.55f,
+                    paint
+            );
+        }
+    }
+}
+    
