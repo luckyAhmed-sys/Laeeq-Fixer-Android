@@ -28,638 +28,534 @@ import java.io.InputStreamReader;
 
 public class FloatingWindowService extends Service {
 
-private String SERVER =
-        "https://icefishingpredictornative-pny4kvn6.back4.app";
+    private String SERVER =
+            "https://icefishingpredictornative-rrgbbazv.back4.app";
 
-private WindowManager windowManager;
+    private WindowManager windowManager;
 
-private View floatingButton;
-private View panel;
+    private View floatingButton;
+    private View panel;
 
-private TextView predictionText;
-private TextView resultText;
-private TextView statusText;
-private TextView accuracyText;
+    private TextView predictionText;
+    private TextView resultText;
+    private TextView statusText;
+    private TextView accuracyText;
 
-private final Handler handler =
-        new Handler(Looper.getMainLooper());
+    private final Handler handler =
+            new Handler(Looper.getMainLooper());
 
-private boolean panelOpen = false;
+    private boolean panelOpen = false;
 
-private WindowManager.LayoutParams buttonParams;
-private WindowManager.LayoutParams panelParams;
+    private WindowManager.LayoutParams buttonParams;
+    private WindowManager.LayoutParams panelParams;
 
-private final int blue = Color.rgb(91, 220, 255);
-private final int white = Color.WHITE;
-private final int muted = Color.rgb(170, 195, 210);
-private final int dark = Color.rgb(7, 23, 40);
+    private final int blue = Color.rgb(91, 220, 255);
+    private final int white = Color.WHITE;
+    private final int muted = Color.rgb(170, 195, 210);
+    private final int dark = Color.rgb(7, 23, 40);
 
-private final Runnable refreshTask = new Runnable() {
+    private final Runnable refreshTask = new Runnable() {
+        @Override
+        public void run() {
+            loadData();
+            handler.postDelayed(this, 15000);
+        }
+    };
+
     @Override
-    public void run() {
-        loadData();
-        handler.postDelayed(this, 15000);
+    public void onCreate() {
+        super.onCreate();
+
+        windowManager =
+                (WindowManager) getSystemService(WINDOW_SERVICE);
+
+        createFloatingButton();
     }
-};
 
-@Override
-public void onCreate() {
-    super.onCreate();
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
 
-    windowManager =
-            (WindowManager) getSystemService(WINDOW_SERVICE);
+        if (intent != null) {
 
-    createFloatingButton();
-}
+            String suppliedUrl =
+                    intent.getStringExtra("server_url");
 
-@Override
-public int onStartCommand(Intent intent, int flags, int startId) {
+            if (suppliedUrl != null &&
+                    (suppliedUrl.startsWith("https://") ||
+                     suppliedUrl.startsWith("http://"))) {
 
-    if (intent != null) {
+                SERVER = suppliedUrl.replaceAll("/+$", "");
+            }
+        }
 
-        String suppliedUrl =
-                intent.getStringExtra("server_url");
+        handler.removeCallbacks(refreshTask);
+        handler.post(refreshTask);
 
-        if (suppliedUrl != null &&
-                (suppliedUrl.startsWith("https://") ||
-                 suppliedUrl.startsWith("http://"))) {
+        return START_NOT_STICKY;
+    }
 
-            SERVER = suppliedUrl.replaceAll("/+$", "");
+    private int overlayType() {
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            return WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        }
+
+        return WindowManager.LayoutParams.TYPE_PHONE;
+    }
+
+    private GradientDrawable background(int color, int radius) {
+
+        GradientDrawable drawable =
+                new GradientDrawable();
+
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+
+        drawable.setStroke(
+                dp(1),
+                Color.rgb(45, 115, 155)
+        );
+
+        return drawable;
+    }
+
+    private TextView makeText(
+            String value,
+            int size,
+            int color
+    ) {
+
+        TextView text = new TextView(this);
+
+        text.setText(value);
+        text.setTextSize(size);
+        text.setTextColor(color);
+
+        text.setPadding(
+                dp(10),
+                dp(9),
+                dp(10),
+                dp(9)
+        );
+
+        return text;
+    }
+
+    private void createFloatingButton() {
+
+        TextView button =
+                makeText("LF", 18, white);
+
+        button.setGravity(Gravity.CENTER);
+        button.setTypeface(null, Typeface.BOLD);
+
+        button.setBackground(
+                background(Color.rgb(0, 105, 170), 100)
+        );
+
+        floatingButton = button;
+
+        buttonParams =
+                new WindowManager.LayoutParams(
+                        dp(58),
+                        dp(58),
+                        overlayType(),
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        PixelFormat.TRANSLUCENT
+                );
+
+        buttonParams.gravity =
+                Gravity.TOP | Gravity.START;
+
+        buttonParams.x = dp(15);
+        buttonParams.y = dp(180);
+
+        windowManager.addView(
+                floatingButton,
+                buttonParams
+        );
+
+        button.setOnTouchListener(
+                new View.OnTouchListener() {
+
+                    private int startX;
+                    private int startY;
+
+                    private float touchX;
+                    private float touchY;
+
+                    private boolean moved;
+
+                    @Override
+                    public boolean onTouch(
+                            View view,
+                            MotionEvent event
+                    ) {
+
+                        switch (event.getAction()) {
+
+                            case MotionEvent.ACTION_DOWN:
+
+                                startX = buttonParams.x;
+                                startY = buttonParams.y;
+
+                                touchX = event.getRawX();
+                                touchY = event.getRawY();
+
+                                moved = false;
+
+                                return true;
+
+                            case MotionEvent.ACTION_MOVE:
+
+                                int dx = (int) (
+                                        event.getRawX() - touchX
+                                );
+
+                                int dy = (int) (
+                                        event.getRawY() - touchY
+                                );
+
+                                if (Math.abs(dx) > dp(8) ||
+                                        Math.abs(dy) > dp(8)) {
+
+                                    moved = true;
+                                }
+
+                                buttonParams.x = startX + dx;
+                                buttonParams.y = startY + dy;
+
+                                windowManager.updateViewLayout(
+                                        floatingButton,
+                                        buttonParams
+                                );
+
+                                return true;
+
+                            case MotionEvent.ACTION_UP:
+
+                                if (!moved) {
+                                    togglePanel();
+                                }
+
+                                return true;
+                        }
+
+                        return false;
+                    }
+                }
+        );
+    }
+
+    private void togglePanel() {
+
+        if (panelOpen) {
+            closePanel();
+        } else {
+            openPanel();
         }
     }
 
-    handler.removeCallbacks(refreshTask);
-    handler.post(refreshTask);
+    private void openPanel() {
 
-    return START_NOT_STICKY;
-}
+        LinearLayout box =
+                new LinearLayout(this);
 
-private int overlayType() {
+        box.setOrientation(LinearLayout.VERTICAL);
 
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        return WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        box.setPadding(
+                dp(12),
+                dp(12),
+                dp(12),
+                dp(12)
+        );
+
+        box.setBackground(
+                background(dark, 20)
+        );
+
+        ScrollView scroll =
+                new ScrollView(this);
+
+        scroll.setFillViewport(false);
+
+        LinearLayout content =
+                new LinearLayout(this);
+
+        content.setOrientation(LinearLayout.VERTICAL);
+
+        TextView heading =
+                makeText("❄  LAEEQ FIXER", 20, blue);
+
+        heading.setTypeface(null, Typeface.BOLD);
+        heading.setGravity(Gravity.CENTER);
+
+        content.addView(heading);
+
+        statusText =
+                makeText("Checking server...", 13, Color.YELLOW);
+
+        content.addView(statusText);
+
+        predictionText =
+                makeText("NEXT ROUND SIGNAL: Loading...", 15, white);
+
+        content.addView(predictionText);
+
+        resultText =
+                makeText("LAST RESULT: Loading...", 14, white);
+
+        content.addView(resultText);
+
+        accuracyText =
+                makeText("PREDICTION ACCURACY: Loading...", 13, blue);
+
+        content.addView(accuracyText);
+
+        TextView refresh =
+                makeText("↻  REFRESH NOW", 14, blue);
+
+        refresh.setGravity(Gravity.CENTER);
+        refresh.setTypeface(null, Typeface.BOLD);
+
+        refresh.setOnClickListener(v -> loadData());
+
+        content.addView(refresh);
+
+        TextView minimize =
+                makeText("MINIMIZE", 13, white);
+
+        minimize.setGravity(Gravity.CENTER);
+
+        minimize.setOnClickListener(v -> closePanel());
+
+        content.addView(minimize);
+
+        TextView close =
+                makeText("CLOSE FLOATING WINDOW", 13, Color.RED);
+
+        close.setGravity(Gravity.CENTER);
+
+        close.setOnClickListener(v -> stopSelf());
+
+        content.addView(close);
+
+        scroll.addView(content);
+        box.addView(scroll);
+
+        panel = box;
+
+        panelParams =
+                new WindowManager.LayoutParams(
+                        dp(290),
+                        dp(430),
+                        overlayType(),
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        PixelFormat.TRANSLUCENT
+                );
+
+        panelParams.gravity =
+                Gravity.TOP | Gravity.START;
+
+        panelParams.x = dp(15);
+        panelParams.y = dp(250);
+
+        windowManager.addView(
+                panel,
+                panelParams
+        );
+
+        panelOpen = true;
+
+        loadData();
     }
 
-    return WindowManager.LayoutParams.TYPE_PHONE;
-}
+    private void closePanel() {
 
-private GradientDrawable background(int color, int radius) {
+        if (panel != null) {
 
-    GradientDrawable drawable =
-            new GradientDrawable();
+            try {
+                windowManager.removeView(panel);
+            } catch (Exception ignored) {
+            }
 
-    drawable.setColor(color);
-    drawable.setCornerRadius(dp(radius));
+            panel = null;
+        }
 
-    drawable.setStroke(
-            dp(1),
-            Color.rgb(45, 115, 155)
-    );
+        panelOpen = false;
+    }
 
-    return drawable;
-}
+    private void loadData() {
 
-private TextView makeText(
-        String value,
-        int size,
-        int color
-) {
+        new Thread(() -> {
 
-    TextView text = new TextView(this);
+            JSONObject health =
+                    request("/health");
 
-    text.setText(value);
-    text.setTextSize(size);
-    text.setTextColor(color);
+            JSONObject prediction =
+                    request("/api/prediction");
 
-    text.setPadding(
-            dp(10),
-            dp(9),
-            dp(10),
-            dp(9)
-    );
+            // UPDATED: Read latest result from LynxMetrics history
+            JSONObject history =
+                    request("/api/history?source=lynx_metrics&limit=1");
 
-    return text;
-}
+            JSONObject stats =
+                    request("/api/prediction/stats");
 
-private void createFloatingButton() {
+            String server = "● SERVER OFFLINE";
 
-    TextView button =
-            makeText("LF", 18, white);
+            int serverColor = Color.RED;
 
-    button.setGravity(Gravity.CENTER);
-    button.setTypeface(null, Typeface.BOLD);
+            if (health != null &&
+                    health.optBoolean("success", false)) {
 
-    button.setBackground(
-            background(Color.rgb(0, 105, 170), 100)
-    );
+                String db = health.optString(
+                        "database",
+                        "unknown"
+                );
 
-    floatingButton = button;
+                if ("connected".equalsIgnoreCase(db)) {
 
-    buttonParams =
-            new WindowManager.LayoutParams(
-                    dp(58),
-                    dp(58),
-                    overlayType(),
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                    PixelFormat.TRANSLUCENT
-            );
+                    server = "● SERVER ONLINE | DATABASE CONNECTED";
+                    serverColor = Color.rgb(83, 230, 155);
 
-    buttonParams.gravity =
-            Gravity.TOP | Gravity.START;
+                } else {
 
-    buttonParams.x = dp(15);
-    buttonParams.y = dp(180);
-
-    windowManager.addView(
-            floatingButton,
-            buttonParams
-    );
-
-    button.setOnTouchListener(
-            new View.OnTouchListener() {
-
-                private int startX;
-                private int startY;
-
-                private float touchX;
-                private float touchY;
-
-                private boolean moved;
-
-                @Override
-                public boolean onTouch(
-                        View view,
-                        MotionEvent event
-                ) {
-
-                    switch (event.getAction()) {
-
-                        case MotionEvent.ACTION_DOWN:
-
-                            startX = buttonParams.x;
-                            startY = buttonParams.y;
-
-                            touchX = event.getRawX();
-                            touchY = event.getRawY();
-
-                            moved = false;
-
-                            return true;
-
-                        case MotionEvent.ACTION_MOVE:
-
-                            int dx = (int) (
-                                    event.getRawX() - touchX
-                            );
-
-                            int dy = (int) (
-                                    event.getRawY() - touchY
-                            );
-
-                            if (Math.abs(dx) > dp(8) ||
-                                    Math.abs(dy) > dp(8)) {
-
-                                moved = true;
-                            }
-
-                            buttonParams.x = startX + dx;
-                            buttonParams.y = startY + dy;
-
-                            windowManager.updateViewLayout(
-                                    floatingButton,
-                                    buttonParams
-                            );
-
-                            return true;
-
-                        case MotionEvent.ACTION_UP:
-
-                            if (!moved) {
-                                togglePanel();
-                            }
-
-                            return true;
-                    }
-
-                    return false;
+                    server = "● SERVER ONLINE | DATABASE " + db;
+                    serverColor = Color.YELLOW;
                 }
             }
-    );
-}
 
-private void togglePanel() {
+            String signal = "Waiting for signal";
 
-    if (panelOpen) {
-        closePanel();
-    } else {
-        openPanel();
-    }
-}
+            if (prediction != null &&
+                    prediction.optBoolean("success", false)) {
 
-private void openPanel() {
-
-    LinearLayout box =
-            new LinearLayout(this);
-
-    box.setOrientation(LinearLayout.VERTICAL);
-
-    box.setPadding(
-            dp(12),
-            dp(12),
-            dp(12),
-            dp(12)
-    );
-
-    box.setBackground(
-            background(dark, 20)
-    );
-
-    ScrollView scroll =
-            new ScrollView(this);
-
-    scroll.setFillViewport(false);
-
-    LinearLayout content =
-            new LinearLayout(this);
-
-    content.setOrientation(LinearLayout.VERTICAL);
-
-    TextView heading =
-            makeText("❄  LAEEQ FIXER", 20, blue);
-
-    heading.setTypeface(null, Typeface.BOLD);
-    heading.setGravity(Gravity.CENTER);
-
-    content.addView(heading);
-
-    statusText =
-            makeText("Checking server...", 13, Color.YELLOW);
-
-    content.addView(statusText);
-
-    predictionText =
-            makeText("NEXT ROUND SIGNAL: Loading...", 15, white);
-
-    content.addView(predictionText);
-
-    resultText =
-            makeText("LAST RESULT: Loading...", 14, white);
-
-    content.addView(resultText);
-
-    accuracyText =
-            makeText("PREDICTION ACCURACY: Loading...", 13, blue);
-
-    content.addView(accuracyText);
-
-    TextView refresh =
-            makeText("↻  REFRESH NOW", 14, blue);
-
-    refresh.setGravity(Gravity.CENTER);
-    refresh.setTypeface(null, Typeface.BOLD);
-
-    refresh.setOnClickListener(v -> loadData());
-
-    content.addView(refresh);
-
-    TextView minimize =
-            makeText("MINIMIZE", 13, white);
-
-    minimize.setGravity(Gravity.CENTER);
-
-    minimize.setOnClickListener(v -> closePanel());
-
-    content.addView(minimize);
-
-    TextView close =
-            makeText("CLOSE FLOATING WINDOW", 13, Color.RED);
-
-    close.setGravity(Gravity.CENTER);
-
-    close.setOnClickListener(v -> stopSelf());
-
-    content.addView(close);
-
-    scroll.addView(content);
-    box.addView(scroll);
-
-    panel = box;
-
-    panelParams =
-            new WindowManager.LayoutParams(
-                    dp(290),
-                    dp(430),
-                    overlayType(),
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                    PixelFormat.TRANSLUCENT
-            );
-
-    panelParams.gravity =
-            Gravity.TOP | Gravity.START;
-
-    panelParams.x = dp(15);
-    panelParams.y = dp(250);
-
-    windowManager.addView(
-            panel,
-            panelParams
-    );
-
-    panelOpen = true;
-
-    loadData();
-}
-
-private void closePanel() {
-
-    if (panel != null) {
-
-        try {
-            windowManager.removeView(panel);
-        } catch (Exception ignored) {
-        }
-
-        panel = null;
-    }
-
-    panelOpen = false;
-}
-
-private void loadData() {
-
-    new Thread(() -> {
-
-        JSONObject health =
-                request("/health");
-
-        JSONObject prediction =
-                request("/api/prediction");
-
-        JSONObject history =
-                request("/api/history?limit=1&offset=0");
-
-        JSONObject stats =
-                request("/api/prediction/stats");
-
-        String server = "● SERVER OFFLINE";
-
-        int serverColor = Color.RED;
-
-        if (health != null &&
-                health.optBoolean("success", false)) {
-
-            String db = health.optString(
-                    "database",
-                    "unknown"
-            );
-
-            if ("connected".equalsIgnoreCase(db)) {
-
-                server = "● SERVER ONLINE | DATABASE CONNECTED";
-                serverColor = Color.rgb(83, 230, 155);
-
-            } else {
-
-                server = "● SERVER ONLINE | DATABASE " + db;
-                serverColor = Color.YELLOW;
-            }
-        }
-
-        String signal = "Waiting for signal";
-
-        if (prediction != null &&
-                prediction.optBoolean("success", false)) {
-
-            signal = prediction.optString(
-                    "suggestion",
-                    "No reliable signal"
-            );
-
-            if (signal.isEmpty() || "null".equals(signal)) {
-                signal = "No reliable signal";
-            }
-        }
-
-        String last = "Not available";
-
-        JSONArray data = findArray(history);
-
-        if (data != null && data.length() > 0) {
-
-            JSONObject item = data.optJSONObject(0);
-
-            if (item != null) {
-                last = getCategory(item);
-            }
-        }
-
-        String accuracy = formatStats(stats);
-
-        final String finalServer = server;
-        final int finalServerColor = serverColor;
-        final String finalSignal = signal;
-        final String finalLast = last;
-        final String finalAccuracy = accuracy;
-
-        handler.post(() -> {
-
-            if (statusText != null) {
-
-                statusText.setText(finalServer);
-                statusText.setTextColor(finalServerColor);
-            }
-
-            if (predictionText != null) {
-
-                predictionText.setText(
-                        "NEXT ROUND SIGNAL:\n" +
-                        finalSignal.replace("_", " ")
+                signal = prediction.optString(
+                        "suggestion",
+                        "No reliable signal"
                 );
+
+                if (signal.isEmpty() || "null".equals(signal)) {
+                    signal = "No reliable signal";
+                }
             }
 
-            if (resultText != null) {
+            String last = "Not available";
 
-                resultText.setText(
-                        "LAST RESULT:\n" +
-                        finalLast.replace("_", " ")
-                );
+            JSONArray data = findArray(history);
+
+            if (data != null && data.length() > 0) {
+
+                JSONObject item = data.optJSONObject(0);
+
+                if (item != null) {
+                    last = getCategory(item);
+                }
             }
 
-            if (accuracyText != null) {
-                accuracyText.setText(finalAccuracy);
-            }
-        });
+            String accuracy = formatStats(stats);
 
-    }).start();
-}
+            final String finalServer = server;
+            final int finalServerColor = serverColor;
+            final String finalSignal = signal;
+            final String finalLast = last;
+            final String finalAccuracy = accuracy;
 
-private String formatStats(JSONObject data) {
+            handler.post(() -> {
 
-    if (data == null ||
-            !data.optBoolean("success", false)) {
+                if (statusText != null) {
 
-        return "PREDICTION ACCURACY:\nStatistics unavailable";
+                    statusText.setText(finalServer);
+                    statusText.setTextColor(finalServerColor);
+                }
+
+                if (predictionText != null) {
+
+                    predictionText.setText(
+                            "NEXT ROUND SIGNAL:\n" +
+                            finalSignal.replace("_", " ")
+                    );
+                }
+
+                if (resultText != null) {
+
+                    resultText.setText(
+                            "LAST RESULT:\n" +
+                            finalLast.replace("_", " ")
+                    );
+                }
+
+                if (accuracyText != null) {
+                    accuracyText.setText(finalAccuracy);
+                }
+            });
+
+        }).start();
     }
 
-    int total = data.optInt("total", 0);
-    int correct = data.optInt("correct", 0);
-    int wrong = data.optInt("wrong", 0);
-    int pending = data.optInt("pending", 0);
-    int evaluated = data.optInt("evaluated", 0);
+    private String formatStats(JSONObject data) {
 
-    String accuracy;
+        if (data == null ||
+                !data.optBoolean("success", false)) {
 
-    if (data.isNull("accuracy")) {
+            return "PREDICTION ACCURACY:\nStatistics unavailable";
+        }
 
-        accuracy = "Not available yet";
+        int total = data.optInt("total", 0);
+        int correct = data.optInt("correct", 0);
+        int wrong = data.optInt("wrong", 0);
+        int pending = data.optInt("pending", 0);
+        int evaluated = data.optInt("evaluated", 0);
 
-    } else {
+        String accuracy;
 
-        accuracy =
-                data.optDouble("accuracy", 0) + "%";
+        if (data.isNull("accuracy")) {
+
+            accuracy = "Not available yet";
+
+        } else {
+
+            accuracy =
+                    data.optDouble("accuracy", 0) + "%";
+        }
+
+        return
+                "PREDICTION PERFORMANCE\n\n" +
+                "CORRECT: " + correct + "\n" +
+                "WRONG: " + wrong + "\n" +
+                "PENDING: " + pending + "\n" +
+                "TOTAL: " + total + "\n" +
+                "EVALUATED: " + evaluated + "\n" +
+                "ACCURACY: " + accuracy;
     }
 
-    return
-            "PREDICTION PERFORMANCE\n\n" +
-            "CORRECT: " + correct + "\n" +
-            "WRONG: " + wrong + "\n" +
-            "PENDING: " + pending + "\n" +
-            "TOTAL: " + total + "\n" +
-            "EVALUATED: " + evaluated + "\n" +
-            "ACCURACY: " + accuracy;
-}
+    private JSONArray findArray(JSONObject data) {
 
-private JSONArray findArray(JSONObject data) {
+        if (data == null) {
+            return null;
+        }
 
-    if (data == null) {
+        String[] keys = {
+                "data",
+                "results",
+                "history",
+                "records"
+        };
+
+        for (String key : keys) {
+
+            JSONArray array = data.optJSONArray(key);
+
+            if (array != null) {
+                return array;
+            }
+        }
+
         return null;
     }
 
-    String[] keys = {
-            "data",
-            "results",
-            "history",
-            "records"
-    };
+    private String getCategory(JSONObject item) {
 
-    for (String key : keys) {
-
-        JSONArray array = data.optJSONArray(key);
-
-        if (array != null) {
-            return array;
-        }
-    }
-
-    return null;
-}
-
-private String getCategory(JSONObject item) {
-
-    String[] keys = {
-            "category",
-            "result",
-            "type",
-            "name"
-    };
-
-    for (String key : keys) {
-
-        String value = item.optString(key, "");
-
-        if (!value.isEmpty() && !"null".equals(value)) {
-            return value;
-        }
-    }
-
-    return "Unknown";
-}
-
-private JSONObject request(String path) {
-
-    HttpURLConnection connection = null;
-
-    try {
-
-        URL url = new URL(
-                SERVER.replaceAll("/+$", "") + path
-        );
-
-        connection =
-                (HttpURLConnection) url.openConnection();
-
-        connection.setRequestMethod("GET");
-        connection.setConnectTimeout(8000);
-        connection.setReadTimeout(8000);
-
-        connection.setRequestProperty(
-                "Accept",
-                "application/json"
-        );
-
-        BufferedReader reader =
-                new BufferedReader(
-                        new InputStreamReader(
-                                connection.getInputStream()
-                        )
-                );
-
-        StringBuilder response =
-                new StringBuilder();
-
-        String line;
-
-        while ((line = reader.readLine()) != null) {
-            response.append(line);
-        }
-
-        reader.close();
-
-        return new JSONObject(response.toString());
-
-    } catch (Exception e) {
-
-        return null;
-
-    } finally {
-
-        if (connection != null) {
-            connection.disconnect();
-        }
-    }
-}
-
-private int dp(int value) {
-
-    return (int) (
-            value * getResources()
-                    .getDisplayMetrics().density
-    );
-}
-
-@Override
-public void onDestroy() {
-
-    handler.removeCallbacks(refreshTask);
-
-    closePanel();
-
-    if (floatingButton != null) {
-
-        try {
-            windowManager.removeView(floatingButton);
-        } catch (Exception ignored) {
-        }
-
-        floatingButton = null;
-    }
-
-    super.onDestroy();
-}
-
-@Override
-public IBinder onBind(Intent intent) {
-    return null;
-}
-
-}
+        String[] keys = {
+                "category
